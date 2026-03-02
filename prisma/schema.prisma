@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Video {
+  id                String           @id @default(uuid())
+  title             String
+  original_filename String
+  s3_key            String
+  status            VideoStatus      @default(PENDING)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  jobs              TranscodingJob[]
+}
+
+enum VideoStatus {
+  PENDING
+  UPLOADING
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model TranscodingJob {
+  id                String     @id @default(uuid())
+  video_id          String
+  video             Video      @relation(fields: [video_id], references: [id])
+  target_resolution Resolution
+  status            JobStatus  @default(PENDING)
+  output_s3_key     String?
+  error_message     String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum Resolution {
+  RES_1080P @map("1080p")
+  RES_720P  @map("720p")
+  RES_480P  @map("480p")
+  RES_360P  @map("360p")
+  RES_240P  @map("240p")
+}
