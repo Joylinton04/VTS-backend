@@ -5,7 +5,7 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../app/generated/prisma"
 }
 
@@ -57,5 +57,4 @@ enum Resolution {
   RES_720P  @map("720p")
   RES_480P  @map("480p")
   RES_360P  @map("360p")
-  RES_240P  @map("240p")
 }

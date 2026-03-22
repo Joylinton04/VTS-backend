@@ -1,34 +1,63 @@
-import { Request, Response } from "express";
 import { prisma } from "../utils/prisma";
-import { s3 } from "../utils/s3";
+import { Request, Response } from "express";
 import { randomUUID } from "crypto";
+
+interface UploadParams {
+    fileName: string;
+}
+
+interface uploadPingParams {
+    videoId: string;
+}
 
 export const uploadVideo = async (req: Request, res: Response) => {
     try {
-        const file = req.file;
-        if (!file) {
-            return res.status(400).json({ message: "No file uploaded" });
-        }
 
-        const fileKey = `${randomUUID()}-${file.originalname}`;
-        await s3.putObject({
-            Bucket: process.env.AWS_BUCKET_NAME!,
-            Key: fileKey,
-            Body: file.buffer,
-            ContentType: file.mimetype,
-        }).promise();
+        const { fileName } = req.body as UploadParams;
+        const s3FileName = 'raw/' + randomUUID() + "_" + fileName;
 
-        const video = await prisma.video.create({
+        const videoData = await prisma.video.create({
             data: {
-                title: file.originalname,
-                original_filename: file.originalname,
-                s3_key: fileKey,
+                title: fileName,
+                original_filename: fileName,
+                s3_key: s3FileName,
+                status: "UPLOADING",
             },
         });
+        const s3PresignedUrl = "";
 
-        return res.status(201).json(video);
+        res.json({
+            message: "Video uploaded successfully",
+            videoId: videoData.id,
+            s3PresignedUrl,
+        })
+
     } catch (error) {
         console.error("Error uploading video:", error);
         return res.status(500).json({ message: "Internal server error" });
     }
 };
+
+export const uploadPing = async (req: Request, res: Response) => {
+    const { videoId } = req.body as uploadPingParams;
+    if (!videoId) return res.status(400).json({ message: "Video ID is required" });
+
+    try {
+        const videoData = await prisma.video.update({
+            where: {
+                id: videoId,
+            },
+            data: {
+                status: "UPLOADED"
+            },
+        });
+        if (!videoData) return res.status(404).json({ message: "Video not found" });
+        res.json({
+            message: "Video uploaded successfully",
+        })
+
+    } catch (err) {
+        console.error("Error uploading video:", err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
