@@ -1,6 +1,7 @@
 import { prisma } from "../utils/prisma";
 import { Request, Response } from "express";
 import { randomUUID } from "crypto";
+import { CreatePresignedUrl } from "../service/CreatePresignedUrl"
 
 interface UploadParams {
     fileName: string;
@@ -16,6 +17,8 @@ export const uploadVideo = async (req: Request, res: Response) => {
         const { fileName } = req.body as UploadParams;
         const s3FileName = 'raw/' + randomUUID() + "_" + fileName;
 
+        const s3PresignedUrl = await CreatePresignedUrl(s3FileName);
+
         const videoData = await prisma.video.create({
             data: {
                 title: fileName,
@@ -24,12 +27,11 @@ export const uploadVideo = async (req: Request, res: Response) => {
                 status: "UPLOADING",
             },
         });
-        const s3PresignedUrl = "";
 
         res.json({
             message: "Video uploaded successfully",
             videoId: videoData.id,
-            s3PresignedUrl,
+            url: s3PresignedUrl,
         })
 
     } catch (error) {
