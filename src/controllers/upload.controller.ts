@@ -5,6 +5,7 @@ import { CreatePresignedUrl } from "../service/CreatePresignedUrl"
 
 interface UploadParams {
     fileName: string;
+    fileType: string
 }
 
 interface uploadPingParams {
@@ -13,11 +14,10 @@ interface uploadPingParams {
 
 export const uploadVideo = async (req: Request, res: Response) => {
     try {
-
-        const { fileName } = req.body as UploadParams;
+        
+        const { fileName, fileType } = req.body as UploadParams;
         const s3FileName = 'raw/' + randomUUID() + "_" + fileName;
-
-        const s3PresignedUrl = await CreatePresignedUrl(s3FileName);
+        const s3PresignedUrl = await CreatePresignedUrl(s3FileName, fileType);
 
         const videoData = await prisma.video.create({
             data: {
@@ -60,6 +60,25 @@ export const uploadPing = async (req: Request, res: Response) => {
 
     } catch (err) {
         console.error("Error uploading video:", err);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+
+export const abortUpload = async (req: Request, res: Response) => {
+    const { videoId } = req.body as { videoId: string };
+    if (!videoId) return res.status(400).json({ message: "Video ID is required" });
+
+    try {
+        await prisma.video.delete({
+            where: {
+                id: videoId,
+            },
+        });
+        res.json({
+            message: "Video upload aborted successfully",
+        })
+    } catch (err) {
+        console.error("Error aborting video upload:", err);
         return res.status(500).json({ message: "Internal server error" });
     }
 }

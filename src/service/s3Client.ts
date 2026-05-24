@@ -16,4 +16,5 @@ export const s3 = new S3Client({
         accessKeyId,
         secretAccessKey,
     },
+    requestChecksumCalculation: "WHEN_REQUIRED",
 });
